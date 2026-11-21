@@ -1,0 +1,33 @@
+# فُرصتك — توليد صفحات الفرص العامة تلقائيًا
+# يعمل كل 12 ساعة ويدويًا: يسحب الفرص المنشورة غير المنتهية من Supabase
+# ويولّد صفحات o/*.html + sitemap.xml ويدفع التغييرات لنفس المستودع.
+name: opportunity-pages
+
+on:
+  schedule:
+    - cron: '23 */12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/gen_opportunity_pages.py
+      - name: Commit changes
+        run: |
+          git config user.email "actions@forsatak.app"
+          git config user.name "FORSATAK Actions"
+          git add o/ sitemap.xml robots.txt
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "تحديث صفحات الفرص العامة ($(date -u +%Y-%m-%d))"
+            git push
+          fi
